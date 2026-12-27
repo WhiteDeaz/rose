@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>для моей любимой Дианочки ♥</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #3a0714 0%, #140208 58%, #070103 100%);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #ffe8ef;
+  }
+
+  #title {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    max-width: 94vw;
+    text-align: center;
+    font-size: clamp(14px, 4vw, 24px);
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 12px rgba(255, 75, 125, 0.9), 0 0 24px rgba(255, 20, 85, 0.55);
+    pointer-events: none;
+  }
+
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #code-window {
+    position: fixed;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(92vw, 520px);
+    height: 156px;
+    border-radius: 12px;
+    background: rgba(14, 12, 18, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+    z-index: 15;
+  }
+
+  .win-bar {
+    height: 28px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    color: rgba(255, 235, 242, 0.78);
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.r { background: #ff5f56; }
+  .dot.y { background: #ffbd2e; }
+  .dot.g { background: #27c93f; }
+  .win-title { margin-left: 6px; }
+
+  .code-scroll {
+    height: calc(100% - 28px);
+    overflow: hidden;
+    padding: 8px 12px;
+    font-size: 10.5px;
+    line-height: 1.42;
+    color: #d7cde0;
+  }
+
+  .code-inner { will-change: transform; }
+  .kw { color: #ff79c6; }
+  .fn { color: #8be9fd; }
+  .num { color: #bd93f9; }
+  .str { color: #f1fa8c; }
+
+  #err {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 64px;
+    z-index: 30;
+    color: #ff9eb5;
+    font-size: 12px;
+    text-align: center;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div id="title">♥ для моей любимой Дианочки ♥</div>
+  <div id="err"></div>
+  <canvas id="scene"></canvas>
+
+  <div id="code-window">
+    <div class="win-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="win-title">bloom.py — main()</span>
+    </div>
+    <div class="code-scroll">
+      <div class="code-inner" id="code-inner"></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const errEl = document.getElementById('err');
+  window.addEventListener('error', (e) => {
+    errEl.textContent = 'Ошибка: ' + (e.message || 'скрипт остановлен');
+  });
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  let w = 360, h = 640, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.max(240, window.innerWidth || document.documentElement.clientWidth || 360);
+    h = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 640);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const codeLines = [
+    '<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):',
+    '    phi = <span class="num">2</span> * math.pi * i / k + layer * <span class="num">0.07</span>',
+    '    tilt = mix(<span class="num">0.06</span>, <span class="num">0.38</span> + layer * <span class="num">0.21</span>, ease(bloom))',
+    '    <span class="kw">return</span> rotate(phi, along(u * length, a), v * width)',
+    '<span class="kw">def</span> <span class="fn">shade</span>(normal, light=(<span class="num">-0.45</span>, <span class="num">-0.70</span>, <span class="num">0.55</span>)):',
+    '    diffuse = max(<span class="num">0.0</span>, dot(normal, light))',
+    '    <span class="kw">return</span> <span class="num">0.14</span> + <span class="num">0.72</span> * diffuse + rim',
+    '<span class="kw">def</span> <span class="fn">main</span>():',
+    '    screen = Screen(title=<span class="str">"для Дианочки"</span>)',
+    '    render(screen, t) <span class="kw">if</span> t &lt; <span class="num">10.6</span> <span class="kw">else</span> dissolve(screen, t)'
+  ];
+  const codeInner = document.getElementById('code-inner');
+  const blockHtml = codeLines.map(l => `<div>${l}</div>`).join('');
+  codeInner.innerHTML = blockHtml + blockHtml;
+
+  const CHARS = ".:-=+*#%@";
+  const LAYERS = [
+    { count: 5,  len: 0.42 },
+    { count: 7,  len: 0.68 },
+    { count: 9,  len: 0.95 },
+    { count: 11, len: 1.22 },
+    { count: 13, len: 1.48 }
+  ];
+
+  function ease(x) {
+    x = Math.max(0, Math.min(1, x));
+    return x * x * (3 - 2 * x);
+  }
+
+  function buildRosePoints(bloom, yaw) {
+    const pts = [];
+    const lightDir = [-0.45, -0.70, 0.55];
+    const lLen = Math.hypot(...lightDir);
+    const lx = lightDir[0] / lLen, ly = lightDir[1] / lLen, lz = lightDir[2] / lLen;
+    const pitch = -0.58;
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+    for (let lIdx = 0; lIdx < LAYERS.length; lIdx++) {
+      const layer = LAYERS[lIdx];
+      const k = layer.count;
+      const baseTilt = 0.14 + lIdx * 0.16 + bloom * (0.48 + lIdx * 0.06);
+
+      for (let i = 0; i < k; i++) {
+        const phi = (Math.PI * 2 * i) / k + lIdx * 0.46 + yaw;
+        const cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+
+        for (let ui = 0; ui <= 10; ui++) {
+          const u = ui / 10;
+          const rLen = (0.18 + u * layer.len) * (0.35 + 0.65 * bloom);
+          const width = Math.sin(Math.PI * Math.pow(u, 0.78)) * (0.36 + lIdx * 0.06);
+
+          for (let vi = -4; vi <= 4; vi++) {
+            const v = vi / 4;
+            const cup = (v * v) * 0.16 * u;
+            const curl = Math.sin(u * Math.PI * 0.85) * 0.22 * (lIdx + 1) * 0.25;
+            const a = baseTilt + curl;
+
+            const lx0 = cosPhi * rLen - sinPhi * (v * width);
+            const ly0 = sinPhi * rLen + cosPhi * (v * width);
+            const lz0 = Math.sin(a) * rLen * 0.72 + cup - lIdx * 0.14 - (1 - u) * 0.22;
+
+            const ry = ly0 * cosP - lz0 * sinP;
+            const rz = ly0 * sinP + lz0 * cosP;
+
+            const nx = cosPhi * 0.45 + v * 0.25;
+            const ny = sinPhi * 0.45 - (1 - u) * 0.35;
+            const nz = 0.75;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const dot = Math.max(0, (nx / nLen) * lx + (ny / nLen) * ly + (nz / nLen) * lz);
+            const rim = Math.pow(1 - Math.abs(ny / nLen), 2) * 0.35;
+            const shade = Math.min(1, 0.14 + 0.72 * dot + rim);
+
+            pts.push({
+              x: lx0,
+              y: ry,
+              z: rz,
+              shade,
+              seed: ((lIdx * 997 + i * 73 + ui * 19 + (vi + 5) * 7) % 1000) / 1000
+            });
+          }
+        }
+      }
+    }
+    return pts;
+  }
+
+  const t0 = performance.now();
+  function frame(now) {
+    const t = ((now - t0) / 1000) % 15;
+    const bloom = ease((t - 0.7) / 4.3);
+    const dissolving = t >= 10.6;
+    const disT = dissolving ? (t - 10.6) / 4.4 : 0;
+
+    const scrollHalf = Math.max(1, codeInner.scrollHeight / 2);
+    const scrollY = (now * 0.018) % scrollHalf;
+    codeInner.style.transform = `translate3d(0, ${-scrollY}px, 0)`;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const usableH = Math.max(180, h - 240);
+    const cx = w * 0.5;
+    const cy = Math.min(h - 210, Math.max(120, h * 0.44));
+    const scale = Math.max(70, Math.min(w * 0.38, usableH * 0.52));
+    const cell = Math.max(6, Math.min(10, Math.round(scale / 24)));
+
+    const pts = buildRosePoints(bloom, t * 0.38);
+    const grid = new Map();
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      let px = cx + p.x * scale;
+      let py = cy + p.y * scale;
+
+      if (dissolving) {
+        const spread = disT * disT * 120;
+        const ang = p.seed * Math.PI * 2;
+        px += Math.cos(ang) * spread + disT * 45;
+        py += Math.sin(ang) * spread * 0.7 + Math.sin(t * 3 + p.seed * 12) * 16 * disT - disT * 30;
+      }
+
+      const gx = Math.round(px / cell);
+      const gy = Math.round(py / cell);
+      const key = gy * 4096 + gx;
+      const prev = grid.get(key);
+      if (!prev || p.z > prev.z) {
+        grid.set(key, { gx, gy, z: p.z, shade: p.shade });
+      }
+    }
+
+    const cells = Array.from(grid.values()).sort((a, b) => a.z - b.z);
+    const fade = dissolving ? Math.max(0, 1 - disT * 1.15) : Math.min(1, t / 0.6);
+
+    ctx.font = `700 ${cell + 1}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      const ch = CHARS[Math.min(CHARS.length - 1, Math.floor(c.shade * CHARS.length))];
+      const r = Math.min(255, Math.floor(145 + c.shade * 110));
+      const g = Math.min(255, Math.floor(14 + Math.pow(c.shade, 2.2) * 100));
+      const b = Math.min(255, Math.floor(42 + c.shade * 88));
+      const alpha = fade * (0.4 + c.shade * 0.6);
+      if (alpha <= 0.02) continue;
+      ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+      ctx.fillText(ch, c.gx * cell, c.gy * cell);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
